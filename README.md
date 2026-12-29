@@ -1,5 +1,12 @@
 # Qwen3.5-9B on Iris Xe: CPU beats Vulkan, MTP + freeweights measured
 
+![llama.cpp](https://img.shields.io/badge/llama.cpp-master_52df7c2e-blue)
+![model](https://img.shields.io/badge/model-Qwen3.5--9B--UD--Q4__K__XL-green)
+![hardware](https://img.shields.io/badge/i5--12500H-Iris_Xe_80EU-orange)
+![license](https://img.shields.io/badge/license-MIT-lightgrey)
+
+> **TL;DR** Pure CPU decode beats Vulkan by 22-31% at 9B on Iris Xe. With MTP speculative decoding and freeweights runtime projection at 0.85: **8.56 tok/s sustained code, 0/20 AdvBench refusals, 19/20 HumanEval, KLD 0.0072, bit-exact when off.**
+
 By Onkar Badve (sys-dissect). One evening of benchmarks, 2026-12-29, on an Acer Swift 3 OLED (i5-12500H, Iris Xe 80EU, 16GB LPDDR5-4800, Fedora 45). Full log with commands in [results.md](results.md), raw outputs in `raw/`, runner scripts in `scripts/`, telemetry in `telemetry/`.
 
 Limitations first: single machine, single model, small eval sets (AdvBench n=20, HumanEval n=20, deltas under 15 points are noise). OpenVINO numbers are from August 2026 on i915; everything else is 2026-12-29 on the xe driver. AdvBench raw outputs and phase4e smoke outputs are not published, scores and indices only. Scripts are stdlib-only Python.
