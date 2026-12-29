@@ -17,7 +17,7 @@ Pure CPU decode beats Vulkan by a lot at 9B on this iGPU. `-ngl 0` silently keep
 
 | Config | Code tok/s | Prose tok/s | Notes |
 |---|---|---|---|
-| llama.cpp CPU + draft-mtp n=3 + freeweights 0.85 | 8.95 peak / 8.56 sustained | 6.74 (n=1) | daily driver, 30.1W |
+| llama.cpp CPU + draft-mtp n=3 + freeweights 0.85 | 8.95 peak / 8.56 sustained / 9.47 max-profile burst | 6.74 (n=1) | daily driver, 30.1W |
 | llama.cpp CPU stock, no MTP | 6.95 | 6.87 | |
 | llama.cpp Vulkan | 6.40 (n=2) | 5.74 (n=1) | shader-bound, -22% to -31% vs CPU depending on pair |
 | OpenVINO INT4 iGPU (Aug 2026) | — | 10.40 | fastest raw, censored, no toggle |
@@ -45,3 +45,5 @@ taskset -c 0-7 llama-server -m Qwen3.5-9B-UD-Q4_K_XL.gguf \
 ```
 
 n-max 3 for code, 1 for general chat. Keep intel_lpmd stopped during sessions; it oscillated PL1 MMIO 35-40W at idle in my trace, and GPU freq clamped 300/300 once under compile load.
+
+Max power profile (PL1 55W) adds +5.8% burst code tok/s (9.47, 91% of OpenVINO) at +3.4W, same 98C cap; thermald pulls it back sustained, so sweet stays default, max for bursts. Non-spec decode unchanged (+0.15%), DRAM-bound as expected.

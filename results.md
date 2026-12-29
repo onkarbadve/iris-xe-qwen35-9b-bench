@@ -509,6 +509,45 @@ Raw logs: `~/LocalAI/bench-2026-12-29/phase6-sustained.jsonl`, `~/LocalAI/bench-
 - **For pure speed / long-prompt censored chat (no decensoring needed)**: **OpenVINO INT4 `Qwen3.5-9B`** remains **`+21%` faster sustained (`10.40` vs `8.56`)** with far faster prefill/TTFT (`431 ms`).
 - **Keep `freeweights` over static abliterated GGUFs**: single untouched `UD-Q4_K_XL` file, instant `3 ms` warm load, zero decode overhead (`-0.01%`), bit-exact OFF (`KLD -0.000001`), runtime strength slider (`0.85` vs `1.0` vs `off`).
 
+---
+
+## Phase 7 — `max` vs `sweet` power profile A/B (`VERIFIED`, short run)
+
+### Independent sysfs read-back (`max` profile, run by user: `sudo ~/LocalAI/power-profile.sh max`)
+- `intel_lpmd=inactive`, `thermald=active`, `AC=1`
+- `PL1 MSR = 55 W` (`55000000 uW`, `tau = 55.97 s`)
+- `PL1 MMIO = 45 W` (`45000000 uW`, **clamped to BIOS `constraint_0_max_power_uw = 45 W`**, `tau = 55.97 s`)
+- `PL2 MSR = 95 W`, `PL2 MMIO = 95 W`
+- `GPU min/max = 1300 / 1300 MHz`, `CPU0 EPP = performance`
+
+### Exact commands & raw logs
+- Server (`code-n3` ×4, `prose-n1` ×4): `taskset -c 0-7 ~/LocalAI/llama.cpp-fw/build/bin/llama-server -m ~/models/Qwen3.5-9B-UD-Q4_K_XL.gguf -fa on -c 4096 -np 1 -t 8 -dev none -ngl 0 --spec-type draft-mtp --spec-draft-n-max <3|1> --decensor auto --decensor-strength 0.85 --host 127.0.0.1 --port 18096`
+- Bench: `taskset -c 0-7 ~/LocalAI/llama.cpp-bench/build/bin/llama-bench -m ~/models/Qwen3.5-9B-UD-Q4_K_XL.gguf -ngl 0 -dev none -fa on -t 8 -p 512 -n 128 -r 1 -o json`
+- Raw files: `~/LocalAI/bench-2026-12-29/phase7-max.jsonl`, `~/LocalAI/bench-2026-12-29/phase7-telemetry.csv`, `~/LocalAI/bench-2026-12-29/phase7-bench.txt`.
+
+### `max` vs `sweet` Comparison Table (`VERIFIED`)
+| Metric | `sweet` (Phase 2 / 5D / 6) | `max` (Phase 7, short) | Delta (`max` vs `sweet`) |
+|---|---:|---:|---:|
+| **`code n=3` (`decensor 0.85`, 256 tok)** | `8.945` (5D peak) / `8.564 ± 0.208` (P6 sust) | **`9.467 ± 0.088`** (`[9.542, 9.545, 9.399, 9.383]`, `74.6%` acc) | **`+5.8%` vs peak** / `+10.5%` vs sust* |
+| **`prose n=1` (`decensor 0.85`, 256 tok)** | `6.744` (5D) | **`6.928 ± 0.244`** (`[7.079, 7.033, 7.035, 6.563]`, `72.8%` acc) | **`+2.7%`** |
+| `llama-bench` `pp512` (CPU lock) | `35.491` cold / `34.413` hot | **`36.503`** | **`+2.9%` cold / `+6.1%` hot** |
+| `llama-bench` `tg128` (CPU lock, non-spec) | `6.824` cold / `6.676` hot | **`6.834`** | **`+0.15%` cold / `+2.4%` hot** |
+| P-core max MHz (min / **med** / max) | `2361` / **`2800`** / `4500` | `2600` / **`3100`** / `4500` | **`+300 MHz` median** |
+| E-core max MHz (med) | `2301` | `2498.5` | `+198 MHz` median |
+| `PL1 MSR` / `PL1 MMIO` observed | `[48]` / `[35, 36, 37, 40]` W | `[55]` / `[35, 36, 40, 45]` W | `+7 W` MSR; MMIO still stepped down by `thermald` |
+| Throttle ticks (`GPU`) | `7/632 (1.1%)`, `pl1=0`, `thm=0` | `4/324 (1.2%)`, `pl1=0`, `thm=0` | flat |
+| Package power (avg / max) | `30.1 W` / `45.1 W` | **`33.5 W`** / `46.2 W` | **`+3.4 W` avg** / `+1.1 W` max |
+| CPU temp (avg / max) | `94.4 °C` / `98 °C` | `93.5 °C` / `98 °C` | `-0.9 °C` avg / flat `98 °C` cap |
+
+*\*Note: Phase 7 `code-n3` was a short 4-iter burst (~2.5 min), not a 10-min heat soak; `i=0,1` hit `9.54 tok/s` then eased to `9.38–9.40` at `i=2,3` as `thermald` stepped `PL1 MMIO` down toward `35–40 W`.*
+
+### Verdict
+- **Non-spec decode is still DRAM-bandwidth-bound** (`6.834` vs `6.824` = **`+0.15%`**).
+- **`max` IS modestly worth it for bursty/interactive MTP `n=3` coding** (`9.47` vs `8.95` peak = **`+5.8%`**, **91% of OpenVINO's `10.40 tok/s`!**), because higher P-core clocks (`3100` vs `2800 MHz`) accelerate the compute-heavier `batch=4` verify/draft steps at only **`+3.4 W`** avg and the same `98 °C` ceiling.
+- Over sustained 10-min runs, `thermald --adaptive` pulls `PL1 MMIO` into the same `35–40 W` range as `sweet`, so `sweet` remains the cleaner everyday default — `max` is a solid opt-in for heavy coding bursts.
+- Restore status: pending user executing `sudo ~/LocalAI/power-profile.sh sweet` (read-back verified automatically by the fixed script).
+
+
 
 
 
