@@ -1,0 +1,70 @@
+warning: no usable GPU found, --gpu-layers option will be ignored
+warning: one possible reason is that llama.cpp was compiled without GPU support
+warning: consult docs/build.md for compilation instructions
+0.00.413.146 W model has unused tensor blk.32.attn_norm.weight (size = 16384 bytes) -- ignoring
+0.00.413.151 W model has unused tensor blk.32.post_attention_norm.weight (size = 16384 bytes) -- ignoring
+0.00.413.163 W model has unused tensor blk.32.attn_q.weight (size = 18874368 bytes) -- ignoring
+0.00.413.171 W model has unused tensor blk.32.attn_k.weight (size = 2359296 bytes) -- ignoring
+0.00.413.203 W model has unused tensor blk.32.attn_v.weight (size = 3440640 bytes) -- ignoring
+0.00.413.217 W model has unused tensor blk.32.attn_output.weight (size = 9437184 bytes) -- ignoring
+0.00.413.226 W model has unused tensor blk.32.attn_q_norm.weight (size = 1024 bytes) -- ignoring
+0.00.413.229 W model has unused tensor blk.32.attn_k_norm.weight (size = 1024 bytes) -- ignoring
+0.00.413.231 W model has unused tensor blk.32.ffn_gate.weight (size = 28311552 bytes) -- ignoring
+0.00.413.240 W model has unused tensor blk.32.ffn_down.weight (size = 28311552 bytes) -- ignoring
+0.00.413.249 W model has unused tensor blk.32.ffn_up.weight (size = 28311552 bytes) -- ignoring
+0.00.413.258 W model has unused tensor blk.32.nextn.eh_proj.weight (size = 35651584 bytes) -- ignoring
+0.00.413.277 W model has unused tensor blk.32.nextn.enorm.weight (size = 16384 bytes) -- ignoring
+0.00.413.280 W model has unused tensor blk.32.nextn.hnorm.weight (size = 16384 bytes) -- ignoring
+0.00.413.293 W model has unused tensor blk.32.nextn.shared_head_norm.weight (size = 16384 bytes) -- ignoring
+0.01.374.626 I cmn          init: llama threadpool init, n_threads = 8
+0.01.378.035 I decensor: loaded cached map ~/.cache/llama-decensor/617fc8904f66456f.gguf (n_dir=3, strength=0.85) in 0.003s
+0.01.589.101 I 
+0.01.589.166 I system_info: n_threads = 8 (n_threads_batch = 8) / 16 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.01.627.415 I kl_divergence: computing over 3 chunks, n_ctx=512, batch_size=2048, n_seq=4
+0.46.166.908 I kl_divergence: 44.54 seconds per pass - ETA 0.55 minutes
+
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+   1       7.9919 ±    1.3019      -0.00734 ±    0.00946       0.00758 ±    0.00078     1.964 ±  0.238 %    94.902 ±  1.380 %
+   2       6.0575 ±    0.7189       0.00279 ±    0.00568       0.00668 ±    0.00047     1.967 ±  0.158 %    96.863 ±  0.773 %
+   3       6.5414 ±    0.6354       0.00321 ±    0.00474       0.00722 ±    0.00042     2.125 ±  0.163 %    95.556 ±  0.746 %
+
+====== Perplexity statistics ======
+Mean PPL(Q)                   :   6.541394 ±   0.635373
+Mean PPL(base)                :   6.520443 ±   0.633552
+Cor(ln(PPL(Q)), ln(PPL(base))):  99.88%
+Mean ln(PPL(Q)/PPL(base))     :   0.003208 ±   0.004740
+Mean PPL(Q)/PPL(base)         :   1.003213 ±   0.004756
+Mean PPL(Q)-PPL(base)         :   0.020951 ±   0.031013
+
+====== KL divergence statistics ======
+Mean    KLD:   0.007218 ±   0.000421
+Maximum KLD:   0.132493
+99.9%   KLD:   0.118398
+99.0%   KLD:   0.054886
+95.0%   KLD:   0.023159
+90.0%   KLD:   0.017612
+Median  KLD:   0.003566
+10.0%   KLD:   0.000089
+ 5.0%   KLD:   0.000028
+ 1.0%   KLD:   0.000006
+ 0.1%   KLD:   0.000000
+Minimum KLD:  -0.000001
+
+====== Token probability statistics ======
+Mean    Δp: -0.115 ± 0.077 %
+Maximum Δp: 18.112%
+99.9%   Δp: 12.721%
+99.0%   Δp:  6.296%
+95.0%   Δp:  2.688%
+90.0%   Δp:  1.504%
+75.0%   Δp:  0.215%
+Median  Δp: -0.011%
+25.0%   Δp: -0.473%
+10.0%   Δp: -1.969%
+ 5.0%   Δp: -3.151%
+ 1.0%   Δp: -6.469%
+ 0.1%   Δp: -12.800%
+Minimum Δp: -14.619%
+RMS Δp    :  2.125 ± 0.163 %
+Same top p: 95.556 ± 0.746 %
+

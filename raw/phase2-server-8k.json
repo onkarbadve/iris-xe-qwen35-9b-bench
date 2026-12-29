@@ -1,0 +1,4 @@
+{"tag": "r1-IQ4_XS", "wall_s": 201.923, "prompt_n": 7922, "prompt_ms": 177054.73, "prompt_per_second": 44.743, "predicted_n": 128, "predicted_ms": 24846.66, "predicted_per_second": 5.111, "cache_n": 0}
+{"tag": "r1-MTP_UDQ4KXL", "wall_s": 203.409, "prompt_n": 7922, "prompt_ms": 176779.19, "prompt_per_second": 44.813, "predicted_n": 128, "predicted_ms": 26569.07, "predicted_per_second": 4.78, "cache_n": 0}
+{"tag": "r2-IQ4_XS", "wall_s": 194.669, "prompt_n": 7922, "prompt_ms": 169765.75, "prompt_per_second": 46.664, "predicted_n": 128, "predicted_ms": 24888.72, "predicted_per_second": 5.103, "cache_n": 0}
+{"tag": "r2-MTP_UDQ4KXL", "wall_s": 169.897, "prompt_n": 7922, "prompt_ms": 143718.13, "prompt_per_second": 55.122, "predicted_n": 128, "predicted_ms": 26169.07, "predicted_per_second": 4.853, "cache_n": 0}

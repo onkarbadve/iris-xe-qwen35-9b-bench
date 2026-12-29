@@ -1,0 +1,132 @@
+# Local AI Setup — Technical Reference
+
+Dual-OS (Windows + Fedora) local LLM serving via llama.cpp, GPU-accelerated on an integrated GPU with no discrete card. Windows setup (`C:\LocalAI`) came first; Fedora (`~/LocalAI`) is the current daily driver, ported from it.
+
+This is the full flag-by-flag reference. For narrower, topic-specific docs, see [`docs/`](docs/): [architecture](docs/architecture.md), [hardware](docs/hardware.md), [models](docs/models.md), [benchmarks](docs/benchmarks.md), [troubleshooting](docs/troubleshooting.md), [lessons learned](docs/lessons-learned.md), [roadmap](docs/roadmap.md). For the dated history behind every decision here, see [`JOURNAL.md`](JOURNAL.md).
+
+## Hardware / OS
+
+| | |
+|---|---|
+| CPU | Intel i5-12500H (4P+8E cores, 16 threads) |
+| GPU | Intel Iris Xe iGPU (no discrete GPU), via Vulkan (`xe` driver on Fedora 45; previously `i915` on Fedora 44) |
+| RAM | 16GB system RAM (~7.4-9.8GB Vulkan-visible budget; tuned with zstd ZRAM @ 100% RAM, `vm.swappiness=150`, `vm.page-cluster=0`) |
+| Current OS | Fedora 45 (`~/LocalAI`, upgraded from Fedora 44) |
+| Prior OS | Windows (`C:\LocalAI`, preserved on a ~340GB NTFS partition, `/dev/nvme0n1p3` — not mounted by default; mount read-only at `/mnt/winc` to inspect) |
+| Inference engine | llama.cpp, Vulkan backend (`GGML_VULKAN=ON`) |
+| Secondary inference engine (evaluated) | OpenVINO Model Server (OVMS), Intel GPU plugin — separate driver stack (`intel-compute-runtime`/`intel-opencl`/`intel-level-zero`) from the Mesa Vulkan driver above; see [docs/hardware.md](docs/hardware.md) |
+
+## Directory layout
+
+**Fedora (`~/LocalAI`)**
+- `llama.cpp/` — built from source, Vulkan backend
+- `models/` — **only uncensored models are kept on this box**. Currently on disk: `Qwen3.8-4B-Distill-heretic.Q4_K_M.gguf` and `Qwen3.8-4B-Distill-heretic.mmproj-Q8_0.gguf` (unused projector). Previously stored / scripted weights (currently absent/archived from `models/`, re-download before running their scripts): `Qwen3-4B-Instruct-2507-heretic-av2.Q4_K_M.gguf`, `Gemma-4-E4B-Uncensored-HauhauCS-Aggressive-Q4_K_P.gguf`, `Qwen2.5-Coder-7B-Instruct-abliterated-Q4_K_M.gguf`, and OVMS `Qwen3.5-9B-int4-ov/`.
+- `start-qwen2.5-coder-7b-uncensored.sh` — abliterated Qwen2.5-Coder-7B (bartowski imatrix Q4_K_M), port 8081 (shares port with `start-qwen3-uncensored.sh`), primary coding & Goose agent model
+- `start-qwen3-uncensored.sh` — abliterated Qwen3-4B-Instruct-2507 (arnomatic/heretic-av2), port 8081, see below
+- `start-gemma-uncensored.sh` — abliterated Gemma variant (Gemma-4-E4B-Uncensored-HauhauCS-Aggressive), port 8082, mutually exclusive with port 8081 models
+- `start-qwen3.8-4b-heretic.sh` — Qwen3.8-4B-Distill-heretic (Empero distill + Heretic v1.4.0 ablation, Q4_K_M), port 8087 — fast/text-only 4B and OpenCode `lean` agent driver, runnable alongside one 8081/8082 model if memory allows, see below
+- `goose-coder.sh` — persistent Goose CLI wrapper pointing at the Qwen2.5-Coder-7B server (port 8081)
+- `goose-qwen3.sh` — persistent Goose CLI wrapper pointing at the Qwen3-4B-Instruct-2507-heretic-av2 server (port 8081)
+- `bench-llama-server.py` — benchmarks a running `llama-server`'s prompt-processing/generation throughput via its native `/completion` endpoint; see [docs/benchmarks.md](docs/benchmarks.md#formal-benchmark-2026-08-05--both-production-servers-live) for the methodology and 2026-08-05 results
+- `start-open-webui.sh` — launches Open WebUI (Podman container) as a chat frontend, see below
+- `start-open-terminal.sh` — launches Open Terminal (Podman container), a shell/file API wired into Open WebUI as an Integration, see below
+- `start-searxng.sh` — self-hosted metasearch (Podman container), backs Open WebUI's Web Search toggle, port 8888
+- `start-metube.sh` — yt-dlp browser UI (Podman container), standalone, port 8083
+- `start-ovms-qwen3-8b.sh` — Qwen3-8B (OpenVINO IR, INT4) via OpenVINO Model Server, port 8084 — **evaluated secondary backend, not in daily use**, see [Alternative backend: OpenVINO / OVMS](#alternative-backend-openvino--ovms-evaluated-not-in-daily-use) below
+- `start-ovms-qwen3.5-9b-text.sh` — Qwen3.5-9B text-only via OVMS on the iGPU, port 8085 — **registered as an Open WebUI connection** (a step further than Qwen3-8B above), see below
+- `start-ovms-qwen3.5-9b-vision.sh` — same model, CPU-only (P-cores pinned), port 8086, for image/vision requests routed around a GPU-specific hallucination bug — **written but never launched/tested**, see below
+- `openvino-test/` — gitignored (11GB+): Python venv (`openvino`, `openvino-genai`, `huggingface_hub`), converted OpenVINO IR models (`tinyllama-int4-ov`, `qwen3-8b-int4-ov`), `benchmark.py`, and `ov_cache/` (compiled-kernel cache). See JOURNAL.md 2026-08-02/03.
+- `ov-env/` — gitignored: separate Python venv (nightly `openvino`/`openvino-genai`/`openvino-tokenizers`) used to stand up Qwen3.5-9B directly via `openvino_genai` (`test_ov_qwen.py`) before it was wrapped in the OVMS scripts above. See JOURNAL.md 2026-08-04.
+- `linkedin-post.md` — write-up of the Windows→Linux port (local only, gitignored)
+- `SETUP.md` — this document
+
+**Windows (`C:\LocalAI`)**
+- `bin/` — precompiled official Vulkan release (currently b10107), `bin-b9305-backup/` — prior build kept for instant rollback
+- `models/` — same two models plus `qwen2.5-coder-1.5b-instruct-q4_k_m.gguf` (autocomplete) and `Qwen3.5-4B-UD-Q4_K_XL.gguf` (retired, see below)
+- `Start-Server.bat`, `Start-Server-Gemma4-E4B.bat` — single-server launch scripts
+- `startCoding.bat` — dual-server coding setup (chat + autocomplete)
+- `startMCP.bat` — 5 MCP servers for a coding-agent workflow
+- `sarvam-translate/` — unrelated side project (Sarvam AI translation API wrapper)
+- `Debloat-Windows.ps1` — unrelated Windows debloat script
+- Various `server_out.*.log` files — tuning/verification session logs referenced below
+
+## Models in production
+
+| Model | Quant | Use | Speed (iGPU) | Status |
+|---|---|---|---|---|
+| Qwen3-4B-Instruct-2507-heretic-av2 (arnomatic, abliterated) | mradermacher Q4_K_M | Chat / coding / agent-mode, blunt/direct, no refusals on sensitive-but-legal topics | ~9-11.6 tok/s | Production (Fedora), port 8081 - mutually exclusive with Gemma (8082) and Qwen2.5-Coder-7B (same port); weights currently absent from `models/` |
+| Qwen2.5-Coder-7B-Instruct-abliterated | bartowski imatrix Q4_K_M | Primary coding & Goose CLI agent driver, uncensored | ~6.3 tok/s gen, ~106.2 tok/s prompt | Production (Fedora), port 8081 - shares port with Qwen3-4B above, mutually exclusive with Gemma (8082); weights currently absent from `models/` |
+| Gemma-4-E4B-Uncensored-HauhauCS-Aggressive | Q4_K_P | Chat, uncensored (text-only — no `--mmproj` loaded, unlike the deleted vision script) | ~7.3-8.1 tok/s gen | Production (Fedora), port 8082 - mutually exclusive with port 8081 models; weights currently absent from `models/` |
+| Qwen3.8-4B-Distill-heretic (Empero distill + Heretic v1.4.0) | Q4_K_M | Fast chat / router / OpenCode driver, uncensored, text-only | ~8.5 tok/s gen, ~98 tok/s prompt (2026-11-26) | Production (Fedora, live on disk), port 8087 - can run alongside one 8081/8082 model if memory allows |
+| Qwen2.5-Coder-1.5B (Windows only) | Q4_K_M | Autocomplete | — | Production (Windows only) |
+
+The censored `Qwen3-4B-Instruct-2507` (port 8080) and `Gemma 4 E4B-it + mmproj-F16` (vision, deprioritized 2026-07-30) rows that used to be here were removed 2026-08-05: both model files were deleted from `models/` and their launch scripts (`start-qwen3.sh`, `start-gemma-e4b.sh`) deleted along with them — this Fedora box now runs only uncensored models (as of 2026-11-26, only `Qwen3.8-4B-Distill-heretic` is on disk; the 8081/8082 weights are archived/absent). Windows (`C:\LocalAI`) still has the censored models and `Start-Server.bat`/`Start-Server-Gemma4-E4B.bat`; that side wasn't touched.
+
+## Steps followed (chronological)
+
+1. **Windows**: tuned Qwen3.5-4B + Gemma 4 E4B on `C:\LocalAI` with Vulkan offload, quantized KV cache, flash attention, thread counts matched to the P-core/E-core split.
+2. **Windows**: hit a multi-turn caching bug on Qwen3.5-4B (see Issues #1) and switched to Qwen3-4B-Instruct-2507 (2026-07-26).
+3. **Windows**: upgraded the llama.cpp build from b9305 to b10107 (precompiled Vulkan zip), re-verified layer offload, `--swa-full` behavior, and generation speed were unchanged; kept the old build as a rollback folder.
+4. **Windows**: added Gemma vision support via `--mmproj`, discovered and worked around the multi-turn reprocessing bug with `--swa-full`, confirmed audio does not work.
+5. **Windows**: built a secondary coding-assistant setup (`startCoding.bat`, two servers) and an MCP server stack (`startMCP.bat`) for agentic coding workflows.
+6. **Fedora**: switched OS this past weekend (partly to reclaim RAM Windows was holding onto).
+7. **Fedora**: built llama.cpp from source with the Vulkan backend, working through the build dependency issues below.
+8. **Fedora**: placed the same GGUF models under `~/LocalAI/models` and ported the tuned flags into two shell scripts.
+9. **Fedora**: verified GPU offload indirectly (low RSS after generation confirms the model lives in Vulkan memory, not process RAM).
+10. **Fedora**: wrote up the port (`linkedin-post.md`).
+
+## Per-script configuration
+
+### Qwen3-4B-Instruct-2507 — solo chat (`Start-Server.bat`, Windows only)
+
+**Fedora's `start-qwen3.sh` and the censored model it pointed at were deleted 2026-08-05** — only uncensored models are kept on this box now (see [Models in production](#models-in-production) and JOURNAL.md that date). The Fedora column below is kept for historical reference (what it used to run), not as a currently-runnable config.
+
+| Flag | Fedora (historical, deleted 2026-08-05) | Windows |
+|---|---|---|
+| Port | 8080 | 8080 |
+| `-t` (threads) | 8 | 8 |
+| `-c` (context) | 24576 | 24576 |
+| `-ngl` | unset (auto, defaults to full offload) | 37 (explicit — output layer was left on CPU at 36) |
+| `-fa` | on | on |
+| `--mlock` | not used (see Issues #2) | used — kept, small footprint |
+| Sampling | `--temp 0.7 --top-p 0.8 --top-k 20 --min-p 0` (Qwen non-thinking defaults) | same |
+
+### Gemma 4 E4B-it — vision chat (`Start-Server-Gemma4-E4B.bat`, Windows only)
+
+**Fedora's `start-gemma-e4b.sh` and the censored model + `mmproj-F16.gguf` it pointed at were deleted 2026-08-05** — same reason as above; `start-gemma-uncensored.sh` (below) is text-only, not a vision replacement. The Fedora column is kept for historical reference only.
+
+| Flag | Fedora (historical, deleted 2026-08-05) | Windows |
+|---|---|---|
+| Port | 8080 | 8080 |
+| `-t` | 8 | 8 |
+| `-c` | 16384 (reduced from 32768 to fit mmproj) | 16384 (same reasoning) |
+| `-ngl` | unset (auto full offload) | unset (`--fit` auto-detects 43/43 layers) |
+| `-ctk`/`-ctv` | q8_0 (quantized KV cache) | q8_0 |
+| `-fa` | on | on |
+| `--swa-full` | yes — required, see Issues #3 | yes |
+| `--mmproj` | mmproj-F16.gguf (vision) | same |
+| `--mlock` | not used | **removed** — crashed a browser tab once under memory pressure |
+| Sampling | Google's published Gemma defaults: `--temp 1.0 --top-p 0.95 --top-k 64 --min-p 0.0` | same |
+| `GGML_VK_MAX_NODES_PER_SUBMIT` (env, Fedora only) | `1` (default 100) — trial fix for `i915` fence-timeout/GPU-hang incidents, see JOURNAL.md 2026-07-28; same value carried into `start-gemma-uncensored.sh` | not set |
+
+Windows's single-server scripts still bind port 8080. On Fedora, nothing binds 8080 anymore as of 2026-08-05 — the 8081/8082 scripts use 8081 (`start-qwen3-uncensored.sh`, `start-qwen2.5-coder-7b-uncensored.sh`) and 8082 (`start-gemma-uncensored.sh`), run mutually exclusively, and the fast 4B uses 8087 (`start-qwen3.8-4b-heretic.sh`), which can coexist with one of them if memory allows.
+
+The Fedora `llama.cpp/` checkout also carries three local, unsubmitted patches on top of upstream — `tools/server/server-context.cpp` and `tools/server/server-task.cpp` catch a Vulkan `DeviceLostError` in the prompt-cache save/load path instead of crashing the server, and `ggml/src/ggml-vulkan/ggml-vulkan.cpp` catches the same error in `ggml_vk_cleanup()`'s teardown path instead of crashing on restart — see JOURNAL.md 2026-07-28 for the coredump traces that led to them.
+
+### Qwen2.5-Coder-7B-Instruct-abliterated — primary coding & agent model (`start-qwen2.5-coder-7b-uncensored.sh`, Fedora only)
+
+State-of-the-art coding and agentic model under 10B parameters. Trained on 5.5T code tokens across 92 languages (scores 88.4% on HumanEval, beating GPT-4 and CodeLlama-34B). The abliterated variant (`bartowski/Qwen2.5-Coder-7B-Instruct-abliterated-GGUF`, `Q4_K_M` via imatrix calibration) removes refusal vectors while retaining full programming benchmark performance, preventing false-positive refusals during security scripting, pentesting, or low-level kernel/memory debugging.
+
+| Flag | Value |
+|---|---|
+| Port | 8081 (shares port with `start-qwen3-uncensored.sh`; mutually exclusive with other servers) |
+| `-t` | 8 |
+| `-c` | 16384 (16k context for multi-file agent sessions in Goose) |
+| `-fa` | on |
+| `-ctk`/`-ctv` | `q4_0` (cuts KV cache to ~0.65GB at -c 16384; total Vulkan VRAM ~5.33GB) |
+| `-b` / `-ub` | 2048 / 512 (prevents i915 driver watchdog timeout) |
+| `GGML_VK_MAX_NODES_PER_SUBMIT` | `1` (prevents i915 fence expiration during heavy multi-turn agent sessions) |
+| Memory Allocator | `jemalloc` (`LD_PRELOAD=/usr/lib64/libjemalloc.so.2`) |
+| Mesa Vulkan Knobs | `MESA_SHADER_CACHE_MAX_SIZE=4096M`, `ANV_ENABLE_PIPELINE_CACHE=1` |
+| `--reasoning-format` | `none` (`--reasoning-budget 0`, `--reasoning off`) — clean `<|im_end|>` stops with zero PEG parser lockups |
+| Sampling | `--temp 0.1 --top-p 0.95 --top-k 40 --min-p 0.0` (matches `start-qwen2.5-coder-7b-uncensored.sh` `exec` flags; script comments mention `--temp 0.2 --min-p 0.05` and `--repeat-penalty 1.05 --repeat-las

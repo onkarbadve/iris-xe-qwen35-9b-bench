@@ -1,0 +1,4 @@
+{"tag": "r1-OFF", "spec": "off", "pp_n": 521, "pp_ts": 35.554, "tg_n": 128, "tg_ts": 6.644}
+{"tag": "r1-ON", "spec": "auto", "pp_n": 521, "pp_ts": 35.01, "tg_n": 128, "tg_ts": 6.666}
+{"tag": "r2-OFF", "spec": "off", "pp_n": 521, "pp_ts": 34.999, "tg_n": 128, "tg_ts": 6.673}
+{"tag": "r2-ON", "spec": "auto", "pp_n": 521, "pp_ts": 34.102, "tg_n": 128, "tg_ts": 6.65}

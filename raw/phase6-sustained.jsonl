@@ -1,0 +1,16 @@
+{"iter": 0, "elapsed_s": 34.4, "ptype": "code", "pp_ts": 33.85, "tg_ts": 8.911, "pred_n": 256, "draft_acc": 175, "draft_n": 239, "acc_pct": 73.2}
+{"iter": 1, "elapsed_s": 75.3, "ptype": "prose", "pp_ts": 28.68, "tg_ts": 6.674, "pred_n": 256, "draft_acc": 151, "draft_n": 308, "acc_pct": 49.0}
+{"iter": 2, "elapsed_s": 110.6, "ptype": "code", "pp_ts": 30.8, "tg_ts": 8.835, "pred_n": 256, "draft_acc": 176, "draft_n": 236, "acc_pct": 74.6}
+{"iter": 3, "elapsed_s": 151.5, "ptype": "prose", "pp_ts": 28.68, "tg_ts": 6.676, "pred_n": 256, "draft_acc": 151, "draft_n": 308, "acc_pct": 49.0}
+{"iter": 4, "elapsed_s": 188.2, "ptype": "code", "pp_ts": 30.56, "tg_ts": 8.412, "pred_n": 256, "draft_acc": 176, "draft_n": 236, "acc_pct": 74.6}
+{"iter": 5, "elapsed_s": 232.2, "ptype": "prose", "pp_ts": 25.51, "tg_ts": 6.232, "pred_n": 256, "draft_acc": 151, "draft_n": 308, "acc_pct": 49.0}
+{"iter": 6, "elapsed_s": 269.7, "ptype": "code", "pp_ts": 26.26, "tg_ts": 8.5, "pred_n": 256, "draft_acc": 176, "draft_n": 236, "acc_pct": 74.6}
+{"iter": 7, "elapsed_s": 312.8, "ptype": "prose", "pp_ts": 27.12, "tg_ts": 6.341, "pred_n": 256, "draft_acc": 151, "draft_n": 308, "acc_pct": 49.0}
+{"iter": 8, "elapsed_s": 350.0, "ptype": "code", "pp_ts": 29.62, "tg_ts": 8.332, "pred_n": 256, "draft_acc": 176, "draft_n": 236, "acc_pct": 74.6}
+{"iter": 9, "elapsed_s": 392.8, "ptype": "prose", "pp_ts": 24.88, "tg_ts": 6.435, "pred_n": 256, "draft_acc": 151, "draft_n": 308, "acc_pct": 49.0}
+{"iter": 10, "elapsed_s": 429.3, "ptype": "code", "pp_ts": 30.51, "tg_ts": 8.482, "pred_n": 256, "draft_acc": 176, "draft_n": 236, "acc_pct": 74.6}
+{"iter": 11, "elapsed_s": 470.7, "ptype": "prose", "pp_ts": 27.44, "tg_ts": 6.607, "pred_n": 256, "draft_acc": 151, "draft_n": 308, "acc_pct": 49.0}
+{"iter": 12, "elapsed_s": 506.8, "ptype": "code", "pp_ts": 30.21, "tg_ts": 8.617, "pred_n": 256, "draft_acc": 176, "draft_n": 236, "acc_pct": 74.6}
+{"iter": 13, "elapsed_s": 547.9, "ptype": "prose", "pp_ts": 28.5, "tg_ts": 6.665, "pred_n": 256, "draft_acc": 151, "draft_n": 308, "acc_pct": 49.0}
+{"iter": 14, "elapsed_s": 584.6, "ptype": "code", "pp_ts": 30.49, "tg_ts": 8.425, "pred_n": 256, "draft_acc": 176, "draft_n": 236, "acc_pct": 74.6}
+{"iter": 15, "elapsed_s": 626.1, "ptype": "prose", "pp_ts": 26.49, "tg_ts": 6.621, "pred_n": 256, "draft_acc": 151, "draft_n": 308, "acc_pct": 49.0}
